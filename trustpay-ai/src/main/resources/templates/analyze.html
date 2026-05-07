@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><title>Analyze Transaction</title></head>
+<body th:replace="~{layout/base :: layout('analyze', ~{::section#content}, ~{::section#scripts})}">
+
+<section id="content">
+  <div style="margin-bottom:1.25rem;">
+    <h1 style="font-size:1.25rem;font-weight:700;">🔍 Analyze Transaction</h1>
+    <div style="font-size:0.75rem;color:var(--text-muted);">
+      Submit a transaction — the AI pipeline performs full fraud analysis.
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:1.5rem;">
+    <div class="card-glass">
+      <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1.25rem;">
+        <span class="ai-chip">AI Pipeline</span>
+        <span style="font-weight:600;">New Transaction Submission</span>
+      </div>
+
+      <form th:action="@{/transactions/analyze}" method="post">
+        <div style="margin-bottom:1rem;">
+          <label class="form-label-dark">Sender Account Number *</label>
+          <select name="senderAccount" class="form-dark" required>
+            <option value="">— Select Account —</option>
+            <option th:each="acc : ${accounts}"
+                    th:value="${acc.accountNumber}"
+                    th:text="${acc.accountNumber + ' — ' + acc.customer.fullName + ' (' + acc.accountType + ')'}">
+            </option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:1rem;">
+          <label class="form-label-dark">Receiver Account Number *</label>
+          <input type="text" name="receiverAccount" class="form-dark" placeholder="e.g. ACC-9001 or external account" required/>
+        </div>
+
+        <div style="margin-bottom:1rem;">
+          <label class="form-label-dark">Amount (USD) *</label>
+          <input type="number" name="amount" class="form-dark" placeholder="0.00" step="0.01" min="0.01" required/>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.3rem;">
+            ⚡ &gt;$10,000 triggers LARGE_AMOUNT rule | &gt;$100,000 triggers CRITICAL risk
+          </div>
+        </div>
+
+        <div style="margin-bottom:1rem;">
+          <label class="form-label-dark">Transaction Type *</label>
+          <select name="transactionType" class="form-dark" required>
+            <option th:each="type : ${txnTypes}" th:value="${type.name()}" th:text="${type.displayName}"></option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:1.25rem;">
+          <label class="form-label-dark">Description (optional)</label>
+          <input type="text" name="description" class="form-dark" placeholder="e.g. Rent payment, Business transfer..."/>
+        </div>
+
+        <button type="submit" class="btn-tp btn-tp-primary" style="width:100%;justify-content:center;">
+          🚀 Run AI Fraud Analysis
+        </button>
+      </form>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+      <div class="ai-insight-panel">
+        <div class="ai-insight-header"><span class="ai-chip">How It Works</span></div>
+        <div class="workflow-step">
+          <div class="step-icon step-active">1</div>
+          <div style="font-size:0.8rem;"><strong>TransactionAgent</strong><br/>
+            <span style="color:var(--text-muted);">Validates input, auto-derives location from customer profile</span></div>
+        </div>
+        <div class="workflow-step">
+          <div class="step-icon step-active">2</div>
+          <div style="font-size:0.8rem;"><strong>RuleEngineAgent</strong><br/>
+            <span style="color:var(--text-muted);">Evaluates 8 deterministic fraud rules</span></div>
+        </div>
+        <div class="workflow-step">
+          <div class="step-icon step-active">3</div>
+          <div style="font-size:0.8rem;"><strong>BehaviorAnalysisAgent</strong><br/>
+            <span style="color:var(--text-muted);">30-day behavioral baseline (Z-score deviation)</span></div>
+        </div>
+        <div class="workflow-step">
+          <div class="step-icon step-active">4</div>
+          <div style="font-size:0.8rem;"><strong>FraudInsightAgent</strong><br/>
+            <span style="color:var(--text-muted);">Rule(50%) + Anomaly(35%) + Context(15%)</span></div>
+        </div>
+        <div class="workflow-step">
+          <div class="step-icon step-active">5</div>
+          <div style="font-size:0.8rem;"><strong>TrustVerificationAgent + AuditAgent</strong><br/>
+            <span style="color:var(--text-muted);">Confidence score, XAI explanation, immutable log</span></div>
+        </div>
+      </div>
+
+      <div class="card-glass">
+        <div style="font-weight:600;font-size:0.85rem;margin-bottom:0.75rem;">📏 Fraud Rule Thresholds</div>
+        <div style="font-size:0.78rem;display:grid;gap:0.4rem;">
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--text-secondary);">Large Amount</span>
+            <span class="badge-tp badge-warning">&gt; $10,000 (+20)</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--text-secondary);">High Risk Country</span>
+            <span class="badge-tp badge-danger">Nigeria, Cambodia… (+25)</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--text-secondary);">Midnight Activity</span>
+            <span class="badge-tp badge-warning">12AM – 4AM (+15)</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--text-secondary);">High-Risk Merchant</span>
+            <span class="badge-tp badge-danger">Crypto, Gambling (+20)</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--text-secondary);">Rapid Velocity</span>
+            <span class="badge-tp badge-danger">&gt;3 txns / 5 min (+25)</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--text-secondary);">Auto-Block Threshold</span>
+            <span class="badge-tp badge-critical">Score ≥ 85</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="scripts"></section>
+</body>
+</html>

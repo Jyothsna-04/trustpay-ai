@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><title>Customers &amp; Accounts</title></head>
+<body th:replace="~{layout/base :: layout('accounts', ~{::section#content}, ~{::section#scripts})}">
+
+<section id="content">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+    <div>
+      <h1 style="font-size:1.25rem;font-weight:700;">👥 Customers &amp; Accounts</h1>
+      <div style="font-size:0.75rem;color:var(--text-muted);">Customer portfolio with behavioral profiles and risk scores</div>
+    </div>
+    <div class="metric-card" style="padding:0.6rem 1rem;text-align:center;">
+      <div style="font-size:1.1rem;font-weight:800;color:var(--success);"
+           th:text="'$' + ${#numbers.formatDecimal(totalAUM,1,'COMMA',0,'POINT')}">$0</div>
+      <div style="font-size:0.68rem;color:var(--text-muted);">Total AUM</div>
+    </div>
+  </div>
+
+  <div th:if="${!highRisk.isEmpty()}" class="alert-banner danger" style="margin-bottom:1rem;">
+    <span>⚠</span>
+    <span th:text="${highRisk.size()} + ' customers flagged as HIGH RISK — review recommended'"></span>
+  </div>
+
+  <div class="card-glass" style="margin-bottom:1.5rem;">
+    <div style="font-weight:600;font-size:0.9rem;margin-bottom:1rem;">Customer Profiles</div>
+    <table class="table-dark-custom">
+      <thead><tr>
+        <th>Customer ID</th><th>Name</th><th>Email</th>
+        <th>City</th><th>Country</th><th>KYC</th><th>Risk Score</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+        <tr th:each="c : ${customers}">
+          <td class="txn-id" th:text="${c.customerId}">-</td>
+          <td style="font-weight:500;" th:text="${c.fullName}">-</td>
+          <td style="font-size:0.75rem;" th:text="${c.email}">-</td>
+          <td th:text="${c.city}">-</td>
+          <td th:text="${c.country}">-</td>
+          <td>
+            <span class="badge-tp"
+                  th:classappend="${c.kycStatus == 'VERIFIED'} ? 'badge-success' : (${c.kycStatus == 'PENDING'} ? 'badge-warning' : 'badge-danger')"
+                  th:text="${c.kycStatus}">-</span>
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <div class="risk-bar" style="width:50px;">
+                <div class="risk-bar-fill"
+                     th:classappend="${c.riskScore?.doubleValue() >= 75} ? 'risk-critical' : (${c.riskScore?.doubleValue() >= 50} ? 'risk-high' : (${c.riskScore?.doubleValue() >= 25} ? 'risk-medium' : 'risk-low'))"
+                     th:style="'width:' + ${c.riskScore} + '%'"></div>
+              </div>
+              <span style="font-size:0.78rem;font-weight:600;" th:text="${c.riskScore}">0</span>
+            </div>
+          </td>
+          <td>
+            <span th:if="${c.active}" class="badge-tp badge-success">Active</span>
+            <span th:unless="${c.active}" class="badge-tp badge-secondary">Inactive</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-glass">
+    <div style="font-weight:600;font-size:0.9rem;margin-bottom:1rem;">Account Portfolio</div>
+    <table class="table-dark-custom">
+      <thead><tr>
+        <th>Account No.</th><th>Customer</th><th>Type</th>
+        <th>Balance</th><th>Available</th><th>Currency</th><th>Daily Limit</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+        <tr th:each="acc : ${accounts}">
+          <td class="mono" style="font-size:0.78rem;" th:text="${acc.accountNumber}">-</td>
+          <td style="font-size:0.8rem;" th:text="${acc.customer?.fullName ?: '-'}">-</td>
+          <td><span class="badge-tp badge-info" th:text="${acc.accountType}">-</span></td>
+          <td style="font-weight:700;" th:text="'$' + ${#numbers.formatDecimal(acc.balance,1,'COMMA',2,'POINT')}">$0</td>
+          <td style="color:var(--success);" th:text="'$' + ${#numbers.formatDecimal(acc.availableBalance,1,'COMMA',2,'POINT')}">$0</td>
+          <td th:text="${acc.currency}">USD</td>
+          <td style="font-size:0.75rem;" th:text="'$' + ${#numbers.formatDecimal(acc.dailyTransactionLimit,1,'COMMA',0,'POINT')}">$0</td>
+          <td>
+            <span th:if="${acc.active}" class="badge-tp badge-success">Active</span>
+            <span th:unless="${acc.active}" class="badge-tp badge-secondary">Inactive</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section id="scripts"></section>
+</body>
+</html>

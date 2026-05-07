@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><title>Audit Logs</title></head>
+<body th:replace="~{layout/base :: layout('audit', ~{::section#content}, ~{::section#scripts})}">
+
+<section id="content">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+    <div>
+      <h1 style="font-size:1.25rem;font-weight:700;">📋 Audit &amp; Transparency Log</h1>
+      <div style="font-size:0.75rem;color:var(--text-muted);">Immutable record of all AI decisions, rule triggers, and human actions</div>
+    </div>
+    <div class="metric-card" style="padding:0.5rem 1rem;text-align:center;">
+      <div style="font-size:1.25rem;font-weight:800;color:var(--danger);" th:text="${criticals}">0</div>
+      <div style="font-size:0.68rem;color:var(--text-muted);">Critical Events Today</div>
+    </div>
+  </div>
+
+  <div class="card-glass">
+    <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:1rem;">
+      🔒 All entries are write-once and cannot be modified — ensuring regulatory compliance and AI transparency.
+    </div>
+    <table class="table-dark-custom">
+      <thead><tr>
+        <th>Timestamp</th><th>Severity</th><th>Action</th>
+        <th>Entity</th><th>Entity ID</th><th>Performed By</th><th>Description</th>
+      </tr></thead>
+      <tbody>
+        <tr th:each="log : ${logPage.content}">
+          <td class="mono" style="font-size:0.72rem;color:var(--text-muted);"
+              th:text="${#temporals.format(log.timestamp,'dd MMM HH:mm:ss')}">-</td>
+          <td>
+            <span class="badge-tp"
+                  th:classappend="${log.severity == 'CRITICAL'} ? 'badge-critical' :
+                                  (${log.severity == 'WARNING'} ? 'badge-warning' :
+                                  (${log.severity == 'ERROR'} ? 'badge-danger' : 'badge-info'))"
+                  th:text="${log.severity}">INFO</span>
+          </td>
+          <td style="font-size:0.78rem;font-weight:600;color:var(--accent);" th:text="${log.action}">-</td>
+          <td style="font-size:0.75rem;" th:text="${log.entityType}">-</td>
+          <td class="mono" style="font-size:0.7rem;color:var(--text-secondary);" th:text="${log.entityId}">-</td>
+          <td style="font-size:0.75rem;color:var(--text-muted);" th:text="${log.performedBy}">-</td>
+          <td style="font-size:0.78rem;color:var(--text-secondary);max-width:280px;" th:text="${log.description}">-</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">
+      <span style="font-size:0.75rem;color:var(--text-muted);"
+            th:text="'Total log entries: ' + ${logPage.totalElements}"></span>
+      <div class="pagination-tp">
+        <a th:if="${logPage.hasPreviousPage()}" class="page-btn" th:href="@{/audit(page=${logPage.number-1})}">← Prev</a>
+        <span class="page-btn active" th:text="${logPage.number+1}">1</span>
+        <a th:if="${logPage.hasNextPage()}" class="page-btn" th:href="@{/audit(page=${logPage.number+1})}">Next →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="scripts"></section>
+</body>
+</html>

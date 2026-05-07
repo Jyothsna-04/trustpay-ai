@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><title>Transactions</title></head>
+<body th:replace="~{layout/base :: layout('transactions', ~{::section#content}, ~{::section#scripts})}">
+
+<section id="content">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+    <div>
+      <h1 style="font-size:1.25rem;font-weight:700;">Transaction Monitor</h1>
+      <div style="font-size:0.75rem;color:var(--text-muted);">All transactions processed through the AI fraud detection pipeline</div>
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+      <a th:href="@{/transactions/flagged}" class="btn-tp btn-tp-danger">🚨 Flagged Only</a>
+      <a th:href="@{/transactions/analyze}" class="btn-tp btn-tp-primary">+ Analyze Transaction</a>
+    </div>
+  </div>
+
+  <div class="card-glass">
+    <div th:if="${filterLabel}" style="margin-bottom:0.75rem;">
+      <span class="badge-tp badge-danger" th:text="${filterLabel}"></span>
+      <a th:href="@{/transactions}" style="font-size:0.75rem;color:var(--text-muted);margin-left:0.5rem;">← Clear filter</a>
+    </div>
+
+    <table class="table-dark-custom">
+      <thead><tr>
+        <th>Transaction ID</th><th>Customer</th><th>Type</th><th>Amount</th>
+        <th>Timestamp</th><th>Location</th><th>Risk Score</th><th>Risk Level</th><th>Status</th><th>Action</th>
+      </tr></thead>
+      <tbody>
+        <th:block th:if="${txnPage != null}">
+          <tr th:each="txn : ${txnPage.content}" th:classappend="${txn.flaggedForFraud} ? 'flagged-row'">
+            <td><a class="txn-id" th:href="@{/transactions/{id}(id=${txn.transactionId})}" th:text="${txn.transactionId}"></a></td>
+            <td>
+              <div style="font-weight:500;font-size:0.8rem;" th:text="${txn.customerName ?: 'N/A'}">-</div>
+              <div style="font-size:0.7rem;color:var(--text-muted);" th:text="${txn.customerId ?: ''}">-</div>
+            </td>
+            <td><span class="badge-tp badge-info" th:text="${txn.type}">-</span></td>
+            <td style="font-weight:700;" th:text="'$' + ${#numbers.formatDecimal(txn.amount,1,'COMMA',2,'POINT')}">$0</td>
+            <td style="font-size:0.75rem;color:var(--text-secondary);" th:text="${#temporals.format(txn.timestamp,'dd MMM HH:mm')}">-</td>
+            <td style="font-size:0.75rem;" th:text="${txn.location ?: '-'}">-</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <div class="risk-bar" style="width:60px;" th:if="${txn.riskScore != null}">
+                  <div class="risk-bar-fill"
+                       th:classappend="${txn.riskLevel != null ? 'risk-' + txn.riskLevel.name().toLowerCase() : 'risk-low'}"
+                       th:style="'width:' + ${txn.riskScore} + '%'"></div>
+                </div>
+                <span style="font-size:0.75rem;font-weight:600;" th:text="${txn.riskScore != null ? txn.riskScore : '-'}">-</span>
+              </div>
+            </td>
+            <td>
+              <span th:if="${txn.riskLevel != null}" class="badge-tp"
+                    th:classappend="'badge-' + ${txn.getRiskBadgeClass()}" th:text="${txn.riskLevel}">-</span>
+              <span th:if="${txn.riskLevel == null}" class="badge-tp badge-secondary">N/A</span>
+            </td>
+            <td>
+              <span class="badge-tp" th:classappend="'badge-' + ${txn.getStatusBadgeClass()}" th:text="${txn.status}">-</span>
+              <span th:if="${txn.flaggedForFraud}" style="margin-left:0.3rem;font-size:0.7rem;">🚩</span>
+            </td>
+            <td><a class="btn-tp btn-tp-secondary" style="padding:0.25rem 0.6rem;font-size:0.7rem;"
+                   th:href="@{/transactions/{id}(id=${txn.transactionId})}">View</a></td>
+          </tr>
+        </th:block>
+        <th:block th:if="${transactions != null}">
+          <tr th:each="txn : ${transactions}">
+            <td><a class="txn-id" th:href="@{/transactions/{id}(id=${txn.transactionId})}" th:text="${txn.transactionId}"></a></td>
+            <td th:text="${txn.customerName ?: 'N/A'}">-</td>
+            <td><span class="badge-tp badge-info" th:text="${txn.type}">-</span></td>
+            <td style="font-weight:700;" th:text="'$' + ${#numbers.formatDecimal(txn.amount,1,'COMMA',2,'POINT')}">$0</td>
+            <td th:text="${#temporals.format(txn.timestamp,'dd MMM HH:mm')}">-</td>
+            <td th:text="${txn.location ?: '-'}">-</td>
+            <td th:text="${txn.riskScore}">-</td>
+            <td><span class="badge-tp" th:classappend="'badge-' + ${txn.getRiskBadgeClass()}" th:text="${txn.riskLevel ?: 'N/A'}">-</span></td>
+            <td><span class="badge-tp" th:classappend="'badge-' + ${txn.getStatusBadgeClass()}" th:text="${txn.status}">-</span></td>
+            <td><a class="btn-tp btn-tp-secondary" style="padding:0.25rem 0.6rem;font-size:0.7rem;"
+                   th:href="@{/transactions/{id}(id=${txn.transactionId})}">View</a></td>
+          </tr>
+        </th:block>
+      </tbody>
+    </table>
+
+    <div th:if="${txnPage != null}" style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">
+      <span style="font-size:0.75rem;color:var(--text-muted);"
+            th:text="'Showing ' + ${txnPage.numberOfElements} + ' of ' + ${txnPage.totalElements} + ' transactions'"></span>
+      <div class="pagination-tp">
+        <a th:if="${txnPage.hasPreviousPage()}" class="page-btn" th:href="@{/transactions(page=${txnPage.number - 1})}">← Prev</a>
+        <span class="page-btn active" th:text="${txnPage.number + 1}">1</span>
+        <a th:if="${txnPage.hasNextPage()}" class="page-btn" th:href="@{/transactions(page=${txnPage.number + 1})}">Next →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="scripts">
+<style>.flagged-row td { background: rgba(239,68,68,0.04) !important; }</style>
+</section>
+
+</body>
+</html>

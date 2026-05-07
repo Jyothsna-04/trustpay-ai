@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><title>Fraud Alerts</title></head>
+<body th:replace="~{layout/base :: layout('alerts', ~{::section#content}, ~{::section#scripts})}">
+
+<section id="content">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+    <div>
+      <h1 style="font-size:1.25rem;font-weight:700;">🚨 Fraud Alert Queue</h1>
+      <div style="font-size:0.75rem;color:var(--text-muted);">Human-in-the-loop approval workflow — AI flags, humans decide</div>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <span class="badge-tp badge-danger" style="font-size:0.8rem;"
+            th:text="${openAlerts.size()} + ' Active Alerts'">0 Active</span>
+    </div>
+  </div>
+
+  <div th:if="${!openAlerts.isEmpty()}" style="margin-bottom:1.5rem;">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem;">
+      ⚡ Active Alerts Requiring Action
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1rem;">
+      <div th:each="alert : ${openAlerts}" class="card-glass"
+           th:style="${alert.riskLevel?.name() == 'CRITICAL'} ? 'border-color:var(--critical)' : (${alert.riskLevel?.name() == 'HIGH'} ? 'border-color:var(--danger)' : '')">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+          <span class="txn-id" th:text="${alert.alertId}">ALT-XXX</span>
+          <span class="badge-tp" th:classappend="'badge-' + ${alert.riskLevel?.badgeClass}" th:text="${alert.riskLevel}">-</span>
+        </div>
+
+        <div style="font-size:0.8rem;margin-bottom:0.5rem;">
+          <span style="color:var(--text-muted);">Transaction: </span>
+          <a class="txn-id" th:href="@{/transactions/{id}(id=${alert.transaction?.transactionId})}"
+             th:text="${alert.transaction?.transactionId}">-</a>
+        </div>
+
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:0.5rem;"
+             th:text="'$' + ${#numbers.formatDecimal(alert.transaction?.amount,1,'COMMA',2,'POINT')}">$0</div>
+
+        <div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.75rem;line-height:1.4;"
+             th:text="${alert.alertReason}">-</div>
+
+        <div style="display:flex;gap:0.5rem;">
+          <div style="flex:1;text-align:center;">
+            <div style="font-size:1.2rem;font-weight:800;" th:text="${alert.riskScore}">0</div>
+            <div style="font-size:0.65rem;color:var(--text-muted);">Risk Score</div>
+          </div>
+          <div style="flex:1;text-align:center;">
+            <div style="font-size:1.2rem;font-weight:800;color:var(--accent);"
+                 th:text="${alert.confidenceScore != null ? #numbers.formatDecimal(alert.confidenceScore*100,1,'POINT',0,'POINT')+'%' : '-'}">0%</div>
+            <div style="font-size:0.65rem;color:var(--text-muted);">AI Confidence</div>
+          </div>
+          <div style="flex:1;text-align:center;">
+            <div style="font-size:0.75rem;font-weight:600;" th:text="${#temporals.format(alert.createdAt,'HH:mm')}">--:--</div>
+            <div style="font-size:0.65rem;color:var(--text-muted);">Created</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.4rem;margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid var(--border);">
+          <form th:action="@{/alerts/{id}/approve(id=${alert.alertId})}" method="post" style="flex:1;">
+            <button type="submit" class="btn-tp btn-tp-success" style="width:100%;justify-content:center;font-size:0.72rem;padding:0.4rem;">
+              ✅ Approve
+            </button>
+          </form>
+          <form th:action="@{/alerts/{id}/investigate(id=${alert.alertId})}" method="post" style="flex:1;">
+            <button type="submit" class="btn-tp btn-tp-warning" style="width:100%;justify-content:center;font-size:0.72rem;padding:0.4rem;">
+              🔍 Review
+            </button>
+          </form>
+          <form th:action="@{/alerts/{id}/confirm-fraud(id=${alert.alertId})}" method="post" style="flex:1;">
+            <button type="submit" class="btn-tp btn-tp-danger" style="width:100%;justify-content:center;font-size:0.72rem;padding:0.4rem;">
+              🚫 Confirm
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-glass">
+    <div style="font-weight:600;font-size:0.9rem;margin-bottom:1rem;">All Fraud Alerts History</div>
+    <table class="table-dark-custom">
+      <thead><tr>
+        <th>Alert ID</th><th>Transaction</th><th>Customer</th>
+        <th>Amount</th><th>Risk</th><th>Status</th>
+        <th>Confidence</th><th>Created</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+        <tr th:each="alert : ${alertPage.content}">
+          <td class="txn-id" th:text="${alert.alertId}">-</td>
+          <td><a class="txn-id" th:href="@{/transactions/{id}(id=${alert.transaction?.transactionId})}"
+                 th:text="${alert.transaction?.transactionId}">-</a></td>
+          <td style="font-size:0.8rem;" th:text="${alert.customer?.fullName ?: 'N/A'}">-</td>
+          <td style="font-weight:600;" th:text="'$' + ${#numbers.formatDecimal(alert.transaction?.amount,1,'COMMA',2,'POINT')}">$0</td>
+          <td><span class="badge-tp" th:classappend="'badge-' + ${alert.riskLevel?.badgeClass}" th:text="${alert.riskLevel}">-</span></td>
+          <td>
+            <span class="badge-tp"
+                  th:classappend="${alert.status?.name() == 'OPEN'} ? 'badge-danger' :
+                                  (${alert.status?.name() == 'INVESTIGATING'} ? 'badge-warning' :
+                                  (${alert.status?.name() == 'CONFIRMED_FRAUD'} ? 'badge-danger' : 'badge-success'))"
+                  th:text="${alert.status}">-</span>
+          </td>
+          <td th:text="${alert.confidenceScore != null ? #numbers.formatDecimal(alert.confidenceScore*100,1,'POINT',0,'POINT')+'%' : '-'}">-</td>
+          <td style="font-size:0.75rem;" th:text="${#temporals.format(alert.createdAt,'dd MMM HH:mm')}">-</td>
+          <td>
+            <form th:action="@{/alerts/{id}/resolve(id=${alert.alertId})}" method="post">
+              <button type="submit" class="btn-tp btn-tp-secondary" style="padding:0.2rem 0.5rem;font-size:0.68rem;">Resolve</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">
+      <span style="font-size:0.75rem;color:var(--text-muted);"
+            th:text="'Showing ' + ${alertPage.numberOfElements} + ' of ' + ${alertPage.totalElements}"></span>
+      <div class="pagination-tp">
+        <a th:if="${alertPage.hasPreviousPage()}" class="page-btn" th:href="@{/alerts(page=${alertPage.number-1})}">← Prev</a>
+        <span class="page-btn active" th:text="${alertPage.number+1}">1</span>
+        <a th:if="${alertPage.hasNextPage()}" class="page-btn" th:href="@{/alerts(page=${alertPage.number+1})}">Next →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="scripts"></section>
+
+</body>
+</html>
